@@ -208,3 +208,68 @@ async def create_notebook_note(session_id: int, req: NoteCreate):
         return {"success": True, "message": "Note saved successfully."}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+# ---------------------------------------------------------------------------
+# Cross-paper library: knowledge graph, comparative analysis, agent registry
+# ---------------------------------------------------------------------------
+
+class CompareRequest(BaseModel):
+    session_ids: list[int]
+    focus: Optional[str] = None
+
+
+def _parse_id_list(raw: Optional[str]) -> list[int]:
+    if not raw:
+        return []
+    try:
+        return [int(x) for x in raw.split(",") if x.strip()]
+    except ValueError:
+        raise HTTPException(status_code=400, detail="session_ids must be a comma-separated list of integers.")
+
+
+@router.get("/papers")
+async def list_library_papers(limit: int = 100):
+    """Lists every paper in the library (sessions with an attached PDF)."""
+    from src.domain.services.paper_library import list_papers
+    try:
+        papers = await asyncio.to_thread(list_papers, max(1, min(limit, 500)))
+        return {"success": True, "papers": papers}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/knowledge-graph")
+async def get_knowledge_graph(session_ids: Optional[str] = None):
+    """Cross-paper concept graph. Defaults to the most recent parsed papers."""
+    from src.domain.services.knowledge_graph import build_graph_for_sessions
+    ids = _parse_id_list(session_ids)
+    try:
+        graph = await asyncio.to_thread(build_graph_for_sessions, ids or None)
+        return {"success": True, "graph": graph}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/compare")
+async def compare_library_papers(req: CompareRequest):
+    """Comparative analysis of 2-5 parsed papers."""
+    from src.domain.services.paper_comparison import compare_sessions
+    try:
+        result = await asyncio.to_thread(compare_sessions, req.session_ids, req.focus)
+        return {"success": True, "comparison": result}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/agents")
+async def list_registered_agents():
+    """Swarm agents in the Plugin Agent Registry, plus any plugin load errors."""
+    from src.domain.swarm.agent_registry import agent_registry
+    return {
+        "success": True,
+        "agents": agent_registry.list_specs(),
+        "load_errors": agent_registry.load_errors,
+    }

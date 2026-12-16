@@ -3,6 +3,8 @@
 import React, { useState, useRef } from "react";
 import { ReadingWorkspace } from "@/components/ReadingWorkspace";
 import { ResearchWelcome } from "@/components/research-welcome/ResearchWelcome";
+import { ResearchLibrary } from "@/components/library/ResearchLibrary";
+import { Library } from "lucide-react";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001";
 const WS_BASE = API_BASE.replace(/^http/, "ws");
@@ -18,6 +20,7 @@ export default function Dashboard() {
   const [logs, setLogs] = useState<string[]>([]);
   const wsRef = useRef<WebSocket | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [libraryOpen, setLibraryOpen] = useState(false);
 
   const handleUploadFile = async (selectedFile: File) => {
     setFile(selectedFile);
@@ -115,6 +118,13 @@ export default function Dashboard() {
             <span className="text-[10px] bg-blue-600/20 text-blue-400 border border-blue-600/30 px-2 py-0.5 rounded uppercase font-bold">Workspace</span>
           </div>
           <div className="flex items-center gap-4 text-xs font-medium text-slate-400">
+            <button
+              onClick={() => setLibraryOpen(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-white/10 text-slate-200 hover:text-white hover:border-blue-500/50 hover:bg-blue-600/10"
+              title="Knowledge graph and comparison across all your papers"
+            >
+              <Library size={14} /> Library
+            </button>
             <span>WebSocket: <strong className={wsStatus === "Connected" ? "text-green-400" : "text-amber-400"}>{wsStatus}</strong></span>
           </div>
         </div>
@@ -126,6 +136,9 @@ export default function Dashboard() {
             ws={wsRef.current} 
           />
         </div>
+        {libraryOpen && (
+          <ResearchLibrary apiBase={API_BASE} currentSessionId={sessionId} onClose={() => setLibraryOpen(false)} />
+        )}
       </main>
     );
   }
