@@ -6,6 +6,7 @@ set of specialized agents required for processing, eliminating redundant LLM cal
 """
 
 from typing import List, Dict, Any
+from src.domain.swarm.agent_registry import agent_registry
 
 class IntentRouter:
     """
@@ -30,19 +31,26 @@ class IntentRouter:
         """
         s_type = (selection_type or "text").lower().strip()
         
+        agents = None
         # Check if custom prompt requests specific analysis (e.g. math or visual)
         if custom_prompt:
             lower_prompt = custom_prompt.lower()
             if "math" in lower_prompt or "equation" in lower_prompt or "derive" in lower_prompt:
-                return ["math", "background", "questions"]
-            if "figure" in lower_prompt or "diagram" in lower_prompt or "visual" in lower_prompt:
-                return ["figure", "visual", "background"]
-            if "cite" in lower_prompt or "reference" in lower_prompt:
-                return ["citation", "terminology"]
+                agents = ["math", "background", "questions"]
+            elif "figure" in lower_prompt or "diagram" in lower_prompt or "visual" in lower_prompt:
+                agents = ["figure", "visual", "background"]
+            elif "cite" in lower_prompt or "reference" in lower_prompt:
+                agents = ["citation", "terminology"]
 
         # Default mapping lookup
-        agents = self.ROUTE_MAP.get(s_type, ["explanation", "background", "questions"])
-        
+        if agents is None:
+            agents = list(self.ROUTE_MAP.get(s_type, ["explanation", "background", "questions"]))
+
+        # Plugin agents registered for this selection type join the built-in set
+        for plugin_name in agent_registry.plugin_agents_for_selection(s_type):
+            if plugin_name not in agents:
+                agents.append(plugin_name)
+
         print(f"[IntentRouter] Selection type '{selection_type}' routed to minimal agent set: {agents}")
         return agents
 
@@ -61,7 +69,9 @@ class IntentRouter:
             return ["citation"]
         elif "term" in q or "definition" in q or "meaning" in q:
             return ["terminology"]
-        else:
-            return ["explanation"]
+        plugin_name = agent_registry.plugin_agent_for_followup(q)
+        if plugin_name:
+            return [plugin_name]
+        return ["explanation"]
 
 intent_router = IntentRouter()

@@ -43,6 +43,8 @@ async def telemetry_middleware(request: Request, call_next):
 @app.on_event("startup")
 def on_startup():
     init_db()
+    from src.domain.swarm.agent_registry import agent_registry
+    agent_registry.load_plugins()
     from src.domain.swarm.orchestrator import swarm_orchestrator
     swarm_orchestrator.recover_pending_workflows()
 

@@ -36,6 +36,10 @@ class ResponseComposer:
     else:
       composed_markdown = self._compose_explain_tab(selection_text, agent_outputs)
 
+    plugin_md = self._compose_plugin_sections(agent_outputs)
+    if plugin_md:
+      composed_markdown = f"{composed_markdown}\n\n---\n\n{plugin_md}"
+
     clean_outputs = {k: v for k, v in agent_outputs.items() if k != "composer"}
     return {
       "selection_type": selection_type,
@@ -78,7 +82,44 @@ class ResponseComposer:
       exp_v = vis.get("explanation") or ""
       return f"### Visual Flow Mechanics\n\n```\n{diag}\n```\n\n{exp_v}".strip()
 
+    plugin_md = self._compose_plugin_sections(agent_outputs)
+    if plugin_md:
+      return plugin_md
+
     return f"**Answer**: Based on the paper context, {str(agent_outputs)}"
+
+  def _compose_plugin_sections(self, outputs: Dict[str, Any]) -> str:
+    """
+    Renders outputs from registry plugin agents (anything that is not a built-in agent)
+    as generic Markdown sections, so new agents show up without composer changes.
+    """
+    from src.domain.swarm.agent_registry import agent_registry
+
+    sections = []
+    for name, data in outputs.items():
+      spec = agent_registry.get(name)
+      if spec is None or spec.builtin or not isinstance(data, dict) or "error" in data:
+        continue
+      title = data.get("title") or name.replace("_", " ").title()
+      if isinstance(data.get("markdown"), str):
+        body = data["markdown"]
+      else:
+        lines = []
+        for key, value in data.items():
+          if key == "title":
+            continue
+          label = key.replace("_", " ").title()
+          if isinstance(value, list):
+            items = "\n".join(f"- {v}" for v in value)
+            lines.append(f"**{label}**\n\n{items}")
+          elif isinstance(value, dict):
+            items = "\n".join(f"- **{k}**: {v}" for k, v in value.items())
+            lines.append(f"**{label}**\n\n{items}")
+          else:
+            lines.append(f"**{label}**: {value}")
+        body = "\n\n".join(lines)
+      sections.append(f"## {title}\n\n{body}".strip())
+    return "\n\n---\n\n".join(sections)
 
   def _compose_explain_tab(self, text: str, outputs: Dict[str, Any]) -> str:
     """
@@ -219,7 +260,7 @@ $${latex}$$
 """.strip()
     return md
 
-  def _compose_background_tab(self, text: str, outputs: Dict[str, Any], level: str) -> str:
+  def _compose_background_tab(self, text: str, outputs: Dict[str, Any], level: str = "Beginner") -> str:
     """
     Generates structured Background tab layout.
     """
@@ -262,7 +303,7 @@ This technique builds upon classic formulations established in foundational rese
 """.strip()
     return md
 
-  def _compose_visual_tab(self, text: str, outputs: Dict[str, Any], level: str) -> str:
+  def _compose_visual_tab(self, text: str, outputs: Dict[str, Any], level: str = "Beginner") -> str:
     """
     Generates structured Visual tab layout.
     """
@@ -309,7 +350,7 @@ This architecture design enables faster inference while preserving high precisio
 """.strip()
     return md
 
-  def _compose_citation_tab(self, text: str, outputs: Dict[str, Any], level: str) -> str:
+  def _compose_citation_tab(self, text: str, outputs: Dict[str, Any], level: str = "Beginner") -> str:
     """
     Generates structured Citation tab layout.
     """

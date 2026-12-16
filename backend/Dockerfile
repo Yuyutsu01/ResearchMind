@@ -50,6 +50,8 @@ ENV PYTHONUNBUFFERED=1
 
 # Copy backend application source
 COPY src/ ./src/
+# Copy swarm agent plugins (loaded by the Plugin Agent Registry at startup)
+COPY plugins/ ./plugins/
 
 # Create uploads and reports directories and set permissions
 RUN mkdir -p uploads reports && \

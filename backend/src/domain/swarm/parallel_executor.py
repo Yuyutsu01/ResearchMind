@@ -10,18 +10,7 @@ import asyncio
 import time
 from typing import Dict, Any, List, Callable, Optional
 from src.domain.swarm.context_builder import SharedContext
-from src.domain.swarm.llm_router import llm_router
-from src.domain.swarm.agents import (
-    explanation_agent,
-    math_agent,
-    background_agent,
-    visual_agent,
-    figure_agent,
-    table_agent,
-    citation_agent,
-    terminology_agent,
-    question_agent
-)
+from src.domain.swarm.agent_registry import agent_registry, AgentRequest
 
 class ParallelExecutor:
     """
@@ -76,30 +65,18 @@ class ParallelExecutor:
         """
         Executes a single agent task in threadpool, then triggers streaming callback.
         """
-        text = context.selection_text
-        target_id = context.target_id or "selection"
+        request = AgentRequest(
+            session_id=session_id,
+            target_id=context.target_id or "selection",
+            text=context.selection_text,
+            selection_type=getattr(context, "selection_type", "text") or "text",
+            reading_level=reading_level,
+        )
 
         def _call_agent():
-            if name == "explanation":
-                return explanation_agent.explain(session_id, target_id, text, reading_level)
-            elif name == "math":
-                return math_agent.analyze_equation(session_id, target_id, text)
-            elif name == "background":
-                return background_agent.get_prerequisites(session_id, target_id, text)
-            elif name == "visual":
-                return visual_agent.generate_diagram(session_id, target_id, text)
-            elif name == "figure":
-                return figure_agent.explain_figure(session_id, target_id, text)
-            elif name == "table":
-                return table_agent.analyze_table(session_id, target_id, text)
-            elif name == "citation":
-                return citation_agent.explain_citation(session_id, target_id, text)
-            elif name == "terminology":
-                return terminology_agent.define_term(session_id, target_id, text)
-            elif name == "questions":
-                return question_agent.predict_questions(session_id, target_id, text)
-            else:
-                return explanation_agent.explain(session_id, target_id, text, reading_level)
+            # Built-in and plugin agents are dispatched through the registry;
+            # unknown names fall back to the explanation agent.
+            return agent_registry.run(name, request)
 
         # Offload synchronous LLM call to async thread
         result = await asyncio.to_thread(_call_agent)
