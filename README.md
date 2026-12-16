@@ -41,6 +41,10 @@ ResearchMind Workflow:  PDF Selection ──► AI Agent Swarm ──► Context
 * **Progressive Streaming Engine**: WebSocket streaming delivering Time-To-First-Token in `< 700ms`.
 * **Multi-Tier Caching**: Sub-10ms Redis caching for paper structures, contexts, and pre-computed responses.
 * **Research Notebook & Timeline**: Persistent annotation notebook and chronological reading session timeline.
+* **Cross-Paper Knowledge Graph**: Interactive graph of the concepts your papers share, with paper-to-paper similarity.
+* **Multi-Document Comparative Analysis**: Side-by-side comparison matrix, agreements, disagreements and recommendations for 2–5 papers.
+* **MCP Server**: Exposes the library, search, swarm explanations and comparisons as Model Context Protocol tools.
+* **Plugin Agent Registry**: Add new swarm agents as plugins, without editing the orchestrator.
 
 ---
 
@@ -191,6 +195,10 @@ REDIS_HOST=localhost
 REDIS_PORT=6379
 QDRANT_HOST=localhost
 QDRANT_PORT=6333
+
+# Swarm agent plugins (optional)
+RESEARCHMIND_PLUGIN_DIR=backend/plugins
+RESEARCHMIND_AGENT_PLUGINS=
 ```
 
 Refer to [.env.example](.env.example) for complete options.
@@ -205,6 +213,9 @@ Detailed technical documents are stored in the `docs/` directory:
 * [Swarm Performance Architecture](docs/swarm_performance_architecture.md) — 10-phase performance pipeline and caching.
 * [Response Composer Architecture](docs/response_composer_architecture.md) — Structured markdown rendering and reading levels.
 * [Background Task Queue](docs/background_tasks.md) — Redis task queue and offline resilience fallback.
+* [Cross-Paper Analysis](docs/cross_paper_analysis.md) — Knowledge graph and multi-document comparison.
+* [MCP Integration](docs/mcp_integration.md) — ResearchMind MCP server, tools, and client setup.
+* [Plugin Agent Registry](docs/plugin_agent_registry.md) — Writing and loading swarm agent plugins.
 
 ---
 
@@ -217,10 +228,10 @@ Detailed technical documents are stored in the `docs/` directory:
 - [x] AI Harness with token budgeting and cost tracking
 - [x] Response Composer & Reading-Level Adaptor
 - [x] Redis response caching and progressive WebSocket section streaming
-- [ ] Cross-paper Knowledge Graph visualization
-- [ ] Multi-document comparative analysis
-- [ ] Model Context Protocol (MCP) Tool Integration
-- [ ] Plugin Agent Registry
+- [x] Cross-paper Knowledge Graph visualization
+- [x] Multi-document comparative analysis
+- [x] Model Context Protocol (MCP) Tool Integration
+- [x] Plugin Agent Registry
 
 ---
 
