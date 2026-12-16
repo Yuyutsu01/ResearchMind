@@ -1,7 +1,14 @@
 import os
 import re
+
 from typing import Dict, Any, List
 import fitz  # PyMuPDF
+
+# A line counts as math only if it carries a real math signal: an equals sign,
+# super/subscript markers, a TeX backslash, a math operator symbol or a Greek letter.
+# Plain punctuation such as '(', '-' or '/' appears in ordinary prose, so it is not enough.
+# (Greek letters are literal characters: '\\pi', '\\sigma' are invalid escapes in a regex class.)
+MATH_SYMBOL_RE = re.compile(r'[=^_\\∑∫∏√≤≥≈≠∂∇∞±×÷∈∀∃θπσαβγδεηλμρτφωΣΦΩΔΓΛΠ]')
 
 class ScientificPDFParser:
     """
@@ -100,7 +107,7 @@ class ScientificPDFParser:
                     for line in block["lines"]:
                         line_text = "".join([span["text"] for span in line["spans"]]).strip()
                         # Simple rule-based math detector: symbols + center layout
-                        if re.search(r'[\+\-\=\*\/\<\>\(\)\[\]\^_\{\}\\\theta\pi\sigma\alpha\beta\gamma]', line_text) and len(line_text) < 150:
+                        if MATH_SYMBOL_RE.search(line_text) and len(line_text) < 150:
                             if len(line_text) > 4:
                                 eq_id = f"eq_p{page_num}_{eq_idx}"
                                 objects.append({
